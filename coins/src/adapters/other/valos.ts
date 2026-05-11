@@ -1,3 +1,4 @@
+import { formatUnits } from "ethers";
 import { Write } from "../utils/dbInterfaces";
 import { getApi } from "../utils/sdk";
 import { addToDBWritesList, getTokenAndRedirectData } from "../utils/database";
@@ -33,7 +34,11 @@ export async function valos(timestamp: number = 0) {
 
   // Morpho oracle prices are scaled by 1e36.
   // In this market, the oracle reports vUSD / AUSD.
-  const vUsdPerAusd = Number(oraclePriceRaw.toString()) / 1e36;
+  const vUsdPerAusd = parseFloat(formatUnits(oraclePriceRaw, 36));
+
+  if (!Number.isFinite(vUsdPerAusd) || vUsdPerAusd < 0.5 || vUsdPerAusd > 2) {
+    throw new Error(`Invalid oracle price for vUSD/AUSD: ${vUsdPerAusd}`);
+  }
 
   // Fetch AUSD/USD from DefiLlama's existing coin price database.
   const [ausdData] = await getTokenAndRedirectData(
@@ -61,6 +66,6 @@ export async function valos(timestamp: number = 0) {
     adapter,
     0.9,
   );
+
   return writes;
 }
-
